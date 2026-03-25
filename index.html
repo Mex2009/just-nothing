@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رحلة حبنا 🗺️✨</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Dancing+Script:wght@700&family=Reenie+Beanie&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-pink: #ff85a2;
+            --dark-pink: #f72585;
+            --gold: #ffb703;
+            --soft-white: #fff5f7;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--soft-white);
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* --- صفحة الدخول (نفس الكود السابق مع لمسة جمالية) --- */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #ffafbd, #ffc3a0);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 2000; transition: 1s ease-in-out;
+        }
+        .login-box {
+            background: white; padding: 40px; border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15); text-align: center;
+        }
+        input { padding: 15px; border: 2px solid #ffafbd; border-radius: 15px; width: 80%; font-size: 18px; text-align: center; }
+        button.login-btn { margin-top: 20px; background: var(--dark-pink); color: white; border: none; padding: 12px 30px; border-radius: 50px; cursor: pointer; font-weight: bold; }
+        #error-msg { color: #d90429; margin-top: 15px; font-weight: bold; display: none; }
+
+        /* --- المحتوى الرئيسي --- */
+        #main-content { display: none; position: relative; }
+
+        /* --- الهيرو (البداية) --- */
+        .hero {
+            height: 100vh; position: relative;
+            background: url('YOUR_IMAGE_URL') center/cover no-repeat;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .hero::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.2); backdrop-filter: blur(10px);
+        }
+        .hero-content {
+            position: relative; text-align: center; color: white;
+            animation: fadeIn 2s;
+        }
+        .hero-content h1 { font-size: 3.5rem; color: var(--dark-pink); text-shadow: 2px 2px 10px rgba(0,0,0,0.2); }
+        .hint { font-size: 1.2rem; background: rgba(255,255,255,0.8); color: #333; padding: 10px 20px; border-radius: 50px; margin-top: 20px; display: inline-block; }
+
+        /* --- شريط الصور (كبير) --- */
+        .photo-strip {
+            padding: 80px 0; background: white; overflow: hidden; white-space: nowrap;
+            border-top: 5px dashed var(--primary-pink); border-bottom: 5px dashed var(--primary-pink);
+        }
+        .photo-strip h2 { text-align: center; margin-bottom: 30px; color: var(--dark-pink); }
+        .marquee-container { display: flex; animation: slide 25s linear infinite; }
+        .marquee-container img {
+            height: 450px; /* تكبير الصور */
+            width: auto; margin: 0 20px; border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        /* --- خريطة الكنز (Timeline) --- */
+        .treasure-map {
+            position: relative; max-width: 800px; margin: 50px auto; padding: 50px 20px;
+        }
+        /* الخط المنقط اللي بيوصل التواريخ */
+        .treasure-map::before {
+            content: ''; position: absolute; top: 0; right: 50%;
+            width: 4px; height: 100%; border-right: 4px dashed var(--primary-pink);
+            z-index: -1;
+        }
+
+        .map-point {
+            margin: 100px 0; position: relative; width: 100%;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .date-circle {
+            background: var(--gold); color: white; width: 120px; height: 120px;
+            border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            font-weight: bold; border: 5px solid white; box-shadow: 0 0 15px var(--primary-pink);
+            cursor: pointer; transition: 0.3s; z-index: 10;
+        }
+        .date-circle:hover { transform: scale(1.2) rotate(10deg); background: var(--dark-pink); }
+
+        .story-box {
+            position: absolute; width: 250px; background: white; padding: 15px;
+            border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            opacity: 0; transform: translateY(20px); transition: 0.5s;
+            pointer-events: none; border: 2px solid var(--primary-pink);
+        }
+        .map-point:nth-child(odd) .story-box { right: 60%; }
+        .map-point:nth-child(even) .story-box { left: 60%; }
+
+        .active-story { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+        @keyframes slide {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h2>خمني كلمة السر؟ 🤫</h2>
+            <input type="password" id="passInput" placeholder="اكتبي التاريخ هنا...">
+            <br>
+            <button class="login-btn" onclick="checkPass()">افتحي المفاجأة ✨</button>
+            <p id="error-msg"></p>
+        </div>
+    </div>
+
+    <div id="main-content">
+        <section class="hero">
+            <div class="hero-content">
+                <h1>Happy Birthday My Love 🎂</h1>
+                <p style="font-size: 24px;">حبيبتي كبرت سنة يا ناااس.. يا أغلى حاجة في حياتي ✨💖</p>
+                <div class="hint">انزلي لتحت واتبعي خريطة ذكرياتنا 🗺️👇</div>
+            </div>
+        </section>
+
+        <div class="photo-strip">
+            <h2>أحلى ضحكة في الدنيا 😍</h2>
+            <div class="marquee-container">
+                <img src="https://via.placeholder.com/500x700?text=Photo+1" alt="1">
+                <img src="https://via.placeholder.com/500x700?text=Photo+2" alt="2">
+                <img src="https://via.placeholder.com/500x700?text=Photo+3" alt="3">
+                <img src="https://via.placeholder.com/500x700?text=Photo+4" alt="4">
+                <img src="https://via.placeholder.com/500x700?text=Photo+1" alt="1"> </div>
+        </div>
+
+        <div class="treasure-map">
+            
+            <div class="map-point">
+                <div class="date-circle" onclick="toggleStory(this)">1/1/2023</div>
+                <div class="story-box">
+                    <h4>أول مقابلة ☕</h4>
+                    <p>كان أحلى يوم في حياتي لما شوفتك أول مرة، كنتي زي القمر!</p>
+                </div>
+            </div>
+
+            <div class="map-point">
+                <div class="date-circle" onclick="toggleStory(this)">15/5/2023</div>
+                <div class="story-box">
+                    <h4>أول كلمة حلوة ❤️</h4>
+                    <p>فاكرة اليوم ده؟ لما قولنا لبعض كلام كتير كان مستخبي في قلوبنا.</p>
+                </div>
+            </div>
+
+            <div class="map-point">
+                <div class="date-circle" onclick="toggleStory(this)">20/10/2023</div>
+                <div class="story-box">
+                    <h4>خناقة مضحكة 😂</h4>
+                    <p>حتى في خناقاتنا بنكون سكر، ومبنقدرش نبعد عن بعض ثانية واحدة.</p>
+                </div>
+            </div>
+
+            <div class="map-point">
+                <div class="date-circle" onclick="toggleStory(this)">اليوم ✨</div>
+                <div class="story-box">
+                    <h4>عيد ميلادك 🎈</h4>
+                    <p>كل سنة وأنتي منورة حياتي، وعقبال مليون سنة سوا يا روحي.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function checkPass() {
+            const pass = document.getElementById('passInput').value;
+            const error = document.getElementById('error-msg');
+            
+            if (pass === "3052009") {
+                document.getElementById('login-screen').style.transform = 'translateY(-100%)';
+                setTimeout(() => {
+                    document.getElementById('main-content').style.display = 'block';
+                }, 500);
+            } else {
+                error.style.display = 'block';
+                error.innerText = "غلط يا قلبي.. ركزي شوية 🙄💕";
+                document.getElementById('passInput').value = "";
+            }
+        }
+
+        function toggleStory(element) {
+            // قفل أي بوكس مفتوح تاني
+            const allBoxes = document.querySelectorAll('.story-box');
+            allBoxes.forEach(box => box.classList.remove('active-story'));
+            
+            // فتح البوكس الخاص بالتاريخ اللي ضغطنا عليه
+            const box = element.nextElementSibling;
+            box.classList.add('active-story');
+        }
+    </script>
+        <section class="game-section ice-age">
+    <div class="ice-overlay"></div> <h2 class="game-title">المهمة المستحيلة: دفي ميرنا 🧊❄️</h2>
+    <p class="game-hint">ميرنا بتتجمد! العاصفة بتبدأ.. دوري تحت الصخور على أي حاجة تدفيها بسرعة! 🥶</p>
+    
+    <div class="game-container ice-cave">
+        <div class="snowstorm" aria-hidden="true">
+            <div class="snowflake">❄</div>
+            <div class="snowflake">❅</div>
+            <div class="snowflake">❆</div>
+            <div class="snowflake">❄</div>
+            <div class="snowflake">❅</div>
+            <div class="snowflake">❆</div>
+            <div class="snowflake">❄</div>
+            <div class="snowflake">❅</div>
+        </div>
+
+        <div class="pixel-mirna shivering" id="mirna-character">
+            <img src="https://via.placeholder.com/150x200?text=Frozen+Mirna" alt="Frozen Mirna" class="mirna-img" id="mirna-visual">
+        </div>
+
+        <div class="rock-container" id="rocks-area">
+            <div class="rock rock1" onclick="findWarmth(1, this)">
+                <img src="https://via.placeholder.com/100x100?text=Ice+Rock" alt="Rock 1">
+            </div>
+            <div class="rock rock2" onclick="findWarmth(2, this)">
+                <img src="https://via.placeholder.com/120x120?text=Big+Rock" alt="Rock 2">
+            </div>
+            <div class="rock rock3" onclick="findWarmth(3, this)">
+                <img src="https://via.placeholder.com/90x90?text=Small+Rock" alt="Rock 3">
+            </div>
+            <div class="rock rock4" onclick="findWarmth(4, this)">
+                <img src="https://via.placeholder.com/110x110?text=Snow+Rock" alt="Rock 4">
+            </div>
+        </div>
+
+        <div class="found-items">
+            <div class="item socks hidden" id="item-socks">🧦</div>
+            <div class="item jacket-direct hidden" id="item-jacket">🧥</div>
+            <div class="item voice-note hidden" id="item-voice">🔊</div>
+            <div class="item blanket hidden" id="item-blanket">🧣</div>
+        </div>
+        
+        <audio id="warm-voice">
+            <source src="your-voice-note.mp3" type="audio/mpeg">
+            Your browser does not support the audio element.
+        </audio>
+    </div>
+
+    <div class="end-message hidden" id="end-message">
+        <h3>وأخيراً.. دفينا! 😍❤️🔥</h3>
+        <p>ميرنا خلاص مبقتش سقعانة، ووشها نور تاني. كل سنة وأنتي منورة حياتي يا أجمل ميرنا في الكون، وعقبال مليون سنة دفا وسعادة سوا! ❤️</p>
+    </div>
+</section>
+
+<style>
+    /* تنسيق السيكشن الجليدي */
+    .game-section.ice-age {
+        background: url('https://via.placeholder.com/1920x1080?text=Ice+Glacier+Background') center/cover no-repeat;
+        position: relative;
+        padding: 80px 20px;
+        text-align: center;
+        overflow: hidden;
+        border-top: 10px solid #b3e5fc;
+    }
+    .ice-overlay {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(2px) saturate(1.5); /* تأثير زجاجي متجمد */
+        pointer-events: none; z-index: 1;
+    }
+
+    .game-title { 
+        color: #fff; text-shadow: 0 0 15px #0277bd, 0 0 5px #fff; 
+        font-family: 'Cairo', sans-serif; font-size: 3.5rem; 
+        position: relative; z-index: 2; margin-bottom: 10px;
+    }
+    .game-hint { 
+        color: #16496d; font-size: 1.3rem; font-weight: bold;
+        position: relative; z-index: 2; margin-bottom: 40px;
+    }
+
+    /* حاوية اللعبة */
+    .game-container.ice-cave {
+        background: url('https://i.postimg.cc/25KfkLCW/images.jpg') center/cover no-repeat;
+        position: relative;
+        max-width: 800px;
+        height: 500px;
+        margin: 0 auto;
+        border-radius: 30px;
+        overflow: hidden;
+        border: 5px solid #352c5f;
+        box-shadow: 0 0 30px rgba(129, 212, 250, 0.5);
+        z-index: 2;
+    }
+
+    /* العاصفة */
+    .snowflake { color: #fff; font-size: 1.8rem; position: absolute; top: -10%; animation: snowstorm linear infinite; z-index: 5; }
+    .snowflake:nth-child(1) { left: 5%; animation-duration: 4s; }
+    .snowflake:nth-child(2) { left: 15%; animation-duration: 3s; animation-delay: 1s; }
+    .snowflake:nth-child(3) { left: 25%; animation-duration: 5s; }
+    .snowflake:nth-child(4) { left: 40%; animation-duration: 4s; animation-delay: 2s; }
+    .snowflake:nth-child(5) { left: 55%; animation-duration: 3s; }
+    .snowflake:nth-child(6) { left: 70%; animation-duration: 6s; animation-delay: 1s; }
+    .snowflake:nth-child(7) { left: 85%; animation-duration: 4s; }
+    .snowflake:nth-child(8) { left: 95%; animation-duration: 5s; animation-delay: 3s; }
+
+    /* ميرنا */
+    .pixel-mirna {
+        position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+        width: 180px; height: 240px; z-index: 10; transition: 0.5s ease-in-out;
+    }
+    .pixel-mirna.shivering { animation: shiver 0.15s linear infinite; }
+    .pixel-mirna.warming { animation: shiver-slow 0.3s linear infinite; filter: sepia(0.3); } /* بتبطل تترعش تدريجياً */
+    .pixel-mirna.warm { animation: pulse-warm 1.5s infinite; filter: sepia(0); } /* دفيانة وبتلمع */
+    
+    .mirna-img { width: 100%; height: 100%; transition: 0.5s; }
+
+    /* منطقة الصخور */
+    .rock-container { position: relative; width: 100%; height: 100%; z-index: 20; }
+    .rock { position: absolute; cursor: pointer; transition: 0.4s ease; filter: drop-shadow(0 0 10px #b3e5fc); }
+    .rock:hover { transform: scale(1.1) rotate(5deg); filter: drop-shadow(0 0 15px #fff); }
+    
+    .rock1 { bottom: 60px; left: 60px; }
+    .rock2 { top: 120px; left: 150px; }
+    .rock3 { top: 180px; right: 180px; }
+    .rock4 { bottom: 100px; right: 100px; }
+
+    /* الحاجات */
+    .item { font-size: 3.5rem; position: absolute; top: -60px; left: 50%; transform: translateX(-50%); transition: 1s ease-out; z-index: 15; opacity: 0; }
+    .item.show { opacity: 1; top: -100px; transform: translateX(-50%) scale(1.2); }
+
+    .hidden { display: none !important; }
+    
+    /* رسالة النهاية */
+    .end-message {
+        position: relative; z-index: 2; background: white; padding: 40px; border-radius: 30px;
+        margin-top: 40px; box-shadow: 0 0 30px rgba(247, 37, 133, 0.4);
+        border: 4px solid #f72585; display: none;
+    }
+    .end-message h3 { color: #f72585; font-size: 2.5rem; margin-bottom: 15px; }
+    .end-message p { color: #333; font-size: 1.2rem; font-weight: bold; }
+
+    /* الأنيميشن */
+    @keyframes snowstorm { from { top: -10%; transform: translateX(0); } to { top: 100%; transform: translateX(20px); } }
+    @keyframes shiver { 0% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50.5%) translateY(1px); } 100% { transform: translateX(-49.5%) translateY(-1px); } }
+    @keyframes shiver-slow { 0% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50.2%) translateY(0.5px); } 100% { transform: translateX(-49.8%) translateY(-0.5px); } }
+    @keyframes pulse-warm { 0% { box-shadow: 0 0 10px #fff; } 50% { box-shadow: 0 0 25px #ffb703, 0 0 10px #f72585; } 100% { box-shadow: 0 0 10px #fff; } }
+</style>
+
+<script>
+    let warmthLevel = 0; // مستوى الدفا
+    let directJacketFound = false;
+
+    function findWarmth(rockNumber, rockElement) {
+        if (directJacketFound) return; // خلاص دفينا، مفيش داعي نضغط تاني
+
+        const mirna = document.getElementById('mirna-character');
+        const mirnaVisual = document.getElementById('mirna-visual');
+        const rocksArea = document.getElementById('rocks-area');
+        const hint = document.querySelector('.game-hint');
+
+        // إخفاء الصخرة اللي ضغطنا عليها
+        rockElement.style.opacity = 0;
+        rockElement.style.pointerEvents = 'none';
+
+        if (rockNumber === 1) {
+            // صخرة الشراب
+            document.getElementById('item-socks').classList.add('show');
+            warmthLevel++;
+            hint.innerText = "لقيتي شراب صوف! 🧦 رجل ميرنا بدأت تدفا شوية.";
+        } else if (rockNumber === 2) {
+            // صخرة الريكورد الصوت
+            document.getElementById('item-voice').classList.add('show');
+            const voice = document.getElementById('warm-voice');
+            voice.play(); // تشغيل الريكورد
+            hint.innerText = "🔊 اسمعي! الريكورد ده ليكِ مخصوص.. دفّي نفسك يا كسلانة!";
+        } else if (rockNumber === 3) {
+            // صخرة البطانية
+            document.getElementById('item-blanket').classList.add('show');
+            warmthLevel++;
+            hint.innerText = "لقيتي بطانية ناعمة! 🧣 ميرنا حست بالدفا يدخل جسمها.";
+        } else if (rockNumber === 4) {
+            // صخرة الجاكيت المنقذ مباشرة
+            document.getElementById('item-jacket').classList.add('show');
+            directJacketFound = true;
+            
+            // ميرنا تلبس الجاكيت وتدفا فوراً
+            mirna.classList.remove('shivering', 'warming');
+            mirna.classList.add('warm');
+            // صورة ميرنا دفيانة وبتضحك
+            mirnaVisual.src = "https://via.placeholder.com/180x240?text=Warm+Mirna+Laughing";
+
+            // وقف العاصفة
+            document.querySelectorAll('.snowflake').forEach(s => s.style.display = 'none');
+            hint.style.display = 'none';
+            rocksArea.classList.add('hidden'); // إخفاء باقي الصخور
+
+            // إظهار رسالة النهاية
+            setTimeout(() => {
+                document.getElementById('end-message').style.display = 'block';
+                document.getElementById('end-message').scrollIntoView({ behavior: 'smooth' });
+            }, 1500);
+            return;
+        }
+
+        // تحديث حالة ميرنا بناءً على مستوى الدفا (لو لسه ملقيتش الجاكيت)
+        if (warmthLevel === 1) {
+            mirna.classList.remove('shivering');
+            mirna.classList.add('warming');
+            // صورة ميرنا بدأت تدفا (أزرق خفيف)
+            mirnaVisual.src = "https://via.placeholder.com/180x240?text=Slightly+Warm+Mirna";
+        } else if (warmthLevel === 2) {
+            // صورة ميرنا خلاص قريبة تدفا (لون طبيعي بس لسه سقعانة)
+            mirnaVisual.src = "https://via.placeholder.com/180x240?text=Almost+Warm+Mirna";
+        }
+    }
+</script>
+</body>
+</html>
